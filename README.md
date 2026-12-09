@@ -115,12 +115,32 @@ wix extension add --global WixToolset.Util.wixext/5.0.2
 `.github/workflows/release.yml` builds both installers on a GitHub Windows
 runner and publishes them as a release. To ship a version:
 
-1. Set `<Version>` in `src/Stash/Stash.csproj` and merge to `main`.
+1. Set `<Version>` in `src/Stash/Stash.csproj`, add a `## [<version>]` section
+   to `CHANGELOG.md`, and merge to `main`.
 2. Tag that commit and push the tag: `git tag v1.7.0` then `git push origin v1.7.0`.
+3. Once the release is published, run `deploy.ps1` to copy it to the OneDrive
+   deploy folder.
 
-The workflow refuses a tag that does not match `<Version>`. To try a build
+The workflow refuses a tag that does not match `<Version>`, or a version with
+no changelog section. To try a build
 without publishing, run the workflow by hand from the Actions tab; the
 installers are attached to that run as an artifact.
+
+### Deploying to OneDrive
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy.ps1
+```
+
+This copies four files to `Mission Control\Stash` in your work OneDrive, and
+always copies them together: `Stash-<version>-setup.msi`, `SHA256SUMS.txt`,
+`CHANGELOG.md` and `README.md`. It also copies the screenshots the readme uses.
+The installer and checksums are downloaded from the published GitHub release,
+not rebuilt, and the readme and changelog are taken from the release tag. The
+script checks that the installer matches its checksum and that the changelog
+has a section for the version before it writes anything to OneDrive. It then
+removes older `Stash-*.msi` files from the folder. Use `-Version` for a version
+other than the one in the project, or `-Destination` for another folder.
 
 ## Keyboard
 
