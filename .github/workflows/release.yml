@@ -6,7 +6,8 @@
 #                              workflow run as a downloadable artifact. Use this
 #                              to try a build before releasing it.
 #
-# The tag must match <Version> in src/Stash/Stash.csproj. Windows Installer
+# The tag must match <Version> in src/Stash/Stash.csproj, and CHANGELOG.md
+# must have a section for that version. Windows Installer
 # upgrades by version, so publishing two different builds as the same version
 # leaves people unable to tell which one they have.
 
@@ -57,6 +58,13 @@ jobs:
 
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "Tag $env:GITHUB_REF_NAME does not match the project version $version. Tag v$version, or update <Version> first."
+          }
+
+          # Every release ships with its changelog (deploy.ps1 copies it next to
+          # the installer), so a version without an entry is not releasable.
+          $heading = '^##\s+\[?' + [regex]::Escape($version) + '\]?(\s|$)'
+          if (-not (Test-Path CHANGELOG.md) -or -not ((Get-Content CHANGELOG.md) -match $heading)) {
+            throw "CHANGELOG.md has no '## [$version]' section. Add one before releasing."
           }
 
           "value=$version" >> $env:GITHUB_OUTPUT
